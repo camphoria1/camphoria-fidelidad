@@ -35,7 +35,18 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 <body>
 <header><img src="logo.webp" alt="Logo Camphoria"><div class="brand">CAMPHORIA<span>FIDELIDAD · BARBERÍA</span></div></header>
 <main>
-<div class="eyebrow">PANEL DE CONTROL</div><h1 id="greeting">Tu barbería, tus clientes.</h1>
+<section id="auth" class="card">
+<div class="eyebrow">ACCESO SEGURO</div><h1>Camphoria Fidelidad</h1>
+<p class="sub">Inicia sesión para sincronizar clientes y visitas con tu base de datos.</p>
+<form id="authForm">
+<label>Correo electrónico</label><input id="email" type="email" required autocomplete="email" placeholder="tu correo">
+<label>Contraseña</label><input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+<div class="form-actions"><button type="submit" id="loginBtn">Iniciar sesión</button><button type="button" class="secondary" id="signupBtn">Crear cuenta</button></div>
+</form><p id="authMessage" class="sub" aria-live="polite"></p>
+<div class="notice">Usa una cuenta de acceso propia de Camphoria. No compartas tu contraseña ni claves secretas.</div>
+</section>
+<div id="appShell" class="hidden">
+<div class="eyebrow">PANEL DE CONTROL</div><div class="row" style="align-items:center"><h1 id="greeting" style="flex:1">Tu barbería, tus clientes.</h1><button class="secondary" id="logoutBtn" style="flex:0 0 auto">Salir</button></div>
 <section id="dashboard">
 <div class="stats">
 <div class="stat"><small>Clientes registrados</small><div class="num" id="total">0</div></div>
@@ -49,7 +60,7 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 <button class="secondary" onclick="show('clients')">Ver clientes</button>
 <button class="secondary" onclick="show('follow')">Recordatorios</button>
 </div>
-<div class="notice">Los datos se guardan en este navegador y dispositivo. Esta primera versión no sincroniza con otros teléfonos ni envía mensajes automáticamente.</div>
+<div class="notice">Conectado a Supabase. Los datos se sincronizan en la nube. Los recordatorios se abren en WhatsApp; no se envían automáticamente.</div>
 <div class="card"><h2>Clientes para seguimiento</h2><div id="followPreview"></div></div>
 </section>
 
@@ -68,33 +79,52 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 <div class="row"><div><label>Fecha</label><input id="vdate" type="date" required></div><div><label>Importe (S/)</label><input id="vamount" type="number" min="0" step=".5" placeholder="25"></div></div>
 <div class="row"><div><label>Servicio</label><select id="vservice"><option>Degradado</option><option>Corte clásico</option><option>Combo</option><option>Barba</option><option>Otro</option></select></div><div><label>Barbero</label><select id="vbarber"><option>Carluis</option><option>Dayron</option><option>Barbero 3</option></select></div></div>
 <div class="form-actions"><button type="submit">Guardar visita + 1 sello</button><button type="button" class="secondary" onclick="show('dashboard')">Cancelar</button></div></form>
-<div class="notice">Cada visita suma un sello. La recompensa se configura al llegar a 5 sellos; puedes ajustar esa regla después.</div></section>
+<div class="notice">Cada visita registrada suma 1 sello. Al completar 10 visitas, el cliente alcanza su recompensa.</div></section>
 
 <section id="clients" class="hidden"><h2>Base de clientes</h2><input id="search" placeholder="Buscar por nombre o WhatsApp" oninput="renderClients()"><div id="clientList"></div></section>
 <section id="follow" class="hidden"><h2>Seguimiento de clientes</h2><div class="notice">Se recomienda contactar alrededor de los 15 días. Los mensajes solo deben enviarse a clientes que dieron permiso.</div><div id="followList"></div></section>
 <section id="detail" class="hidden"><div id="detailContent"></div></section>
+</div>
 </main>
-<footer>Camphoria Fidelidad · Datos guardados localmente en este dispositivo</footer>
+<footer>Camphoria Fidelidad · Sincronización segura con Supabase</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
-let clients=JSON.parse(localStorage.getItem('cf_clients')||'[]'), visits=JSON.parse(localStorage.getItem('cf_visits')||'[]');
-function save(){localStorage.setItem('cf_clients',JSON.stringify(clients));localStorage.setItem('cf_visits',JSON.stringify(visits));render()}
+const SUPABASE_URL='https://zyhrhtfsyuxnumcupcve.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_cw5CesvOGb1PTkYYM69tdg_zTPMFygb';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('en-CA');
+let clients=[],visits=[],currentUser=null;
+function msg(t){$('authMessage').textContent=t||''}
 function days(date){return date?Math.floor((new Date(today())-new Date(date+'T00:00:00'))/86400000):9999}
+function visitCount(id){return visits.filter(v=>v.cliente_id===id).length}
+function stampCount(id){return visitCount(id)%10}
 function state(c){let d=days(c.last);return d>=20?'Inactivo':d>=15?'Por contactar':'Activo'}
 function show(id){['dashboard','newClient','newVisit','clients','follow','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='newVisit')fillClientSelect();if(id==='clients')renderClients();if(id==='follow')renderFollow();window.scrollTo(0,0)}
-function render(){ $('total').textContent=clients.length;$('due').textContent=clients.filter(c=>state(c)==='Por contactar').length;$('inactive').textContent=clients.filter(c=>state(c)==='Inactivo').length;$('visits').textContent=visits.length;
-let f=clients.filter(c=>state(c)!=='Activo').slice(0,5);$('followPreview').innerHTML=f.length?f.map(c=>clientRow(c)).join(''):'<div class="empty">Todavía no hay clientes pendientes.</div>'; }
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+async function loadData(){
+ const [cr,vr]=await Promise.all([db.from('clientes').select('*').order('nombre'),db.from('visitas').select('*').order('fecha',{ascending:false})]);
+ if(cr.error)throw cr.error;if(vr.error)throw vr.error;
+ clients=cr.data.map(c=>({id:c.id,name:c.nombre,phone:c.telefono,barber:c.barbero||'',service:c.servicio_habitual||'',consent:c.acepta_whatsapp,created:c.fecha_registro,last:null}));
+ visits=vr.data.map(v=>({...v}));
+ clients.forEach(c=>{let own=visits.filter(v=>v.cliente_id===c.id).sort((a,b)=>b.fecha.localeCompare(a.fecha));c.last=own[0]?.fecha||null});
+ render();
+}
+async function refreshAuth(){const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;$('auth').classList.toggle('hidden',!!currentUser);$('appShell').classList.toggle('hidden',!currentUser);if(currentUser){try{await loadData()}catch(e){alert('No se pudieron cargar los datos: '+e.message)}}}
+$('authForm').onsubmit=async e=>{e.preventDefault();$('loginBtn').disabled=true;msg('Iniciando sesión…');try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;msg('Sesión iniciada.');await refreshAuth()}catch(err){msg(err.message)}finally{$('loginBtn').disabled=false}};
+$('signupBtn').onclick=async()=>{if(!$('email').value.trim()||!$('password').value){msg('Escribe tu correo y una contraseña.');return}msg('Creando cuenta…');try{const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error)throw error;msg(data.session?'Cuenta creada. Ya puedes entrar.':'Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión.')}catch(err){msg(err.message)}};
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();clients=[];visits=[];refreshAuth()};
+function render(){ $('total').textContent=clients.length;$('due').textContent=clients.filter(c=>state(c)==='Por contactar').length;$('inactive').textContent=clients.filter(c=>state(c)==='Inactivo').length;$('visits').textContent=visits.length;let f=clients.filter(c=>state(c)!=='Activo').slice(0,5);$('followPreview').innerHTML=f.length?f.map(c=>clientRow(c)).join(''):'<div class="empty">Todavía no hay clientes pendientes.</div>'; }
 function clientRow(c){let s=state(c),d=days(c.last);return `<div class="client"><div><strong>${esc(c.name)}</strong><div class="sub">${c.last?'Última visita: '+c.last:'Sin visita registrada'} · ${d<9000?d+' días':'—'}</div></div><span class="pill ${s==='Inactivo'?'bad':s==='Por contactar'?'warn':''}">${s}</span><button class="secondary" onclick="detail('${c.id}')">Ver</button></div>`}
 function renderClients(){let q=$('search').value.toLowerCase();let a=clients.filter(c=>(c.name+c.phone).toLowerCase().includes(q));$('clientList').innerHTML=a.length?a.map(clientRow).join(''):'<div class="empty">No se encontraron clientes.</div>'}
-function renderFollow(){let a=clients.filter(c=>state(c)!=='Activo').sort((x,y)=>days(y.last)-days(x.last));$('followList').innerHTML=a.length?a.map(c=>clientRow(c)+(c.consent?`<div class="sub"><a href="https://wa.me/${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+c.name+' 👋 Te saludamos de Camphoria. ¿Te gustaría reservar tu próximo corte?')}" target="_blank">Abrir WhatsApp</a></div>`:'<div class="sub">Sin consentimiento: no enviar mensajes promocionales.</div>')).join(''):'<div class="empty">No hay clientes pendientes.</div>'}
-function detail(id){let c=clients.find(x=>x.id===id);$('detailContent').innerHTML=`<button class="secondary" onclick="show('clients')">← Volver</button><h2>${esc(c.name)}</h2><p class="sub">${esc(c.phone)} · ${esc(c.barber)}</p><div class="card"><b>Sellos: ${c.stamps}/5</b><div>${Array.from({length:5},(_,i)=>`<span class="stamp">${i<c.stamps?'✓':'☆'}</span>`).join('')}</div><p>Última visita: ${c.last||'Sin registrar'}</p><p>WhatsApp autorizado: ${c.consent?'Sí':'No'}</p><button onclick="addStamp('${c.id}')">＋ Añadir sello manual</button> <button class="danger" onclick="delClient('${c.id}')">Eliminar cliente</button></div>`;show('detail')}
-function addStamp(id){let c=clients.find(x=>x.id===id);c.stamps=Math.min(5,c.stamps+1);save();detail(id)}
-function delClient(id){if(confirm('¿Eliminar este cliente?')){clients=clients.filter(c=>c.id!==id);save();show('clients')}}
+function renderFollow(){let a=clients.filter(c=>state(c)!=='Activo').sort((x,y)=>days(y.last)-days(x.last));$('followList').innerHTML=a.length?a.map(c=>clientRow(c)+(c.consent?`<div class="sub"><a href="https://wa.me/${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+c.name+' 👋 Te saludamos de Camphoria. ¿Te gustaría reservar tu próximo corte?')}" target="_blank" rel="noopener">Abrir WhatsApp</a></div>`:'<div class="sub">Sin consentimiento: no enviar mensajes promocionales.</div>')).join(''):'<div class="empty">No hay clientes pendientes.</div>'}
+function detail(id){let c=clients.find(x=>x.id===id);if(!c)return;let stamps=stampCount(id);$('detailContent').innerHTML=`<button class="secondary" onclick="show('clients')">← Volver</button><h2>${esc(c.name)}</h2><p class="sub">${esc(c.phone)} · ${esc(c.barber)}</p><div class="card"><b>Sellos: ${stamps}/10</b><div>${Array.from({length:10},(_,i)=>`<span class="stamp">${i<stamps?'✓':'☆'}</span>`).join('')}</div><p>Visitas registradas: ${visitCount(id)}</p><p>Última visita: ${c.last||'Sin registrar'}</p><p>WhatsApp autorizado: ${c.consent?'Sí':'No'}</p><button onclick="addStamp('${c.id}')">＋ Añadir sello manual</button> <button class="danger" onclick="delClient('${c.id}')">Eliminar cliente</button></div>`;show('detail')}
+async function addStamp(id){let c=clients.find(x=>x.id===id);if(!c)return;const {error}=await db.from('visitas').insert({cliente_id:id,fecha:today(),servicio:'Sello manual',barbero:c.barber||null,importe:0,owner_id:currentUser.id});if(error){alert(error.message);return}await loadData();detail(id)}
+async function delClient(id){if(!confirm('¿Eliminar este cliente y sus visitas?'))return;const {error}=await db.from('clientes').delete().eq('id',id);if(error){alert(error.message);return}await loadData();show('clients')}
 function fillClientSelect(){$('vclient').innerHTML=clients.map(c=>`<option value="${c.id}">${esc(c.name)} — ${esc(c.phone)}</option>`).join('')}
-function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 $('cdate').value=today();$('vdate').value=today();
-$('clientForm').onsubmit=e=>{e.preventDefault();let c={id:crypto.randomUUID(),name:$('cname').value.trim(),phone:$('cphone').value.trim(),created:$('cdate').value,barber:$('cbarber').value,service:$('cservice').value,consent:$('consent').value==='yes',last:'',stamps:0};clients.push(c);save();e.target.reset();$('cdate').value=today();show('dashboard')};
-$('visitForm').onsubmit=e=>{e.preventDefault();let c=clients.find(x=>x.id===$('vclient').value);if(!c)return alert('Primero registra un cliente.');let v={id:crypto.randomUUID(),client:c.id,date:$('vdate').value,amount:Number($('vamount').value||0),service:$('vservice').value,barber:$('vbarber').value};visits.push(v);c.last=v.date;c.stamps=(c.stamps||0)+1;if(c.stamps>5)c.stamps=1;save();e.target.reset();$('vdate').value=today();show('dashboard')};
-render();
+$('clientForm').onsubmit=async e=>{e.preventDefault();let payload={nombre:$('cname').value.trim(),telefono:$('cphone').value.trim(),barbero:$('cbarber').value,servicio_habitual:$('cservice').value,acepta_whatsapp:$('consent').value==='yes',fecha_registro:$('cdate').value,owner_id:currentUser.id};const {error}=await db.from('clientes').insert(payload);if(error){alert('No se pudo guardar el cliente: '+error.message);return}await loadData();e.target.reset();$('cdate').value=today();show('dashboard')};
+$('visitForm').onsubmit=async e=>{e.preventDefault();let c=clients.find(x=>x.id===$('vclient').value);if(!c)return alert('Primero registra un cliente.');let payload={cliente_id:c.id,fecha:$('vdate').value,importe:Number($('vamount').value||0),servicio:$('vservice').value,barbero:$('vbarber').value,owner_id:currentUser.id};const {error}=await db.from('visitas').insert(payload);if(error){alert('No se pudo guardar la visita: '+error.message);return}await loadData();e.target.reset();$('vdate').value=today();show('dashboard')};
+refreshAuth();
+db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;$('auth').classList.remove('hidden');$('appShell').classList.add('hidden')}});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
