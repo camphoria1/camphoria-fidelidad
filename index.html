@@ -19,7 +19,7 @@ h1{font-size:25px;margin:4px 0 16px}h2{font-size:18px;margin:0 0 12px}
 button,.btn{border:0;border-radius:11px;padding:13px 14px;background:var(--gold);color:#171717;font-weight:750;font-size:14px;cursor:pointer}
 button.secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line)}
 button.danger{background:#492b28;color:#ffd9d2}
-.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 16px}.tab{white-space:nowrap;background:var(--panel2);color:var(--muted);padding:10px 13px;border-radius:20px}.tab.active{background:var(--gold);color:#171717}
+.backbar{margin:0 0 14px}.backbar button{width:100%;text-align:left;background:#242424;color:#f7f4ec;border:1px solid #444}.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 16px}.tab{white-space:nowrap;background:var(--panel2);color:var(--muted);padding:10px 13px;border-radius:20px}.tab.active{background:var(--gold);color:#171717}
 input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111;color:var(--white);margin:5px 0 12px;font:inherit}
 label{font-size:12px;color:var(--muted)}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .client{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -65,6 +65,7 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 </section>
 
 <section id="newClient" class="hidden">
+<div class="backbar"><button type="button" class="secondary" onclick="show('dashboard')">← Volver al panel</button></div>
 <h2>Registrar cliente</h2><form id="clientForm">
 <label>Nombre completo</label><input id="cname" required placeholder="Nombre del cliente">
 <label>WhatsApp con código de país</label><input id="cphone" required type="tel" placeholder="519XXXXXXXX">
@@ -74,15 +75,15 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 <div class="form-actions"><button type="submit">Guardar cliente</button><button type="button" class="secondary" onclick="show('dashboard')">Cancelar</button></div></form>
 </section>
 
-<section id="newVisit" class="hidden"><h2>Registrar corte o visita</h2><form id="visitForm">
+<section id="newVisit" class="hidden"><div class="backbar"><button type="button" class="secondary" onclick="show('dashboard')">← Volver al panel</button></div><h2>Registrar corte o visita</h2><form id="visitForm">
 <label>Cliente</label><select id="vclient" required></select>
 <div class="row"><div><label>Fecha</label><input id="vdate" type="date" required></div><div><label>Importe (S/)</label><input id="vamount" type="number" min="0" step=".5" placeholder="25"></div></div>
 <div class="row"><div><label>Servicio</label><select id="vservice"><option>Degradado</option><option>Corte clásico</option><option>Combo</option><option>Barba</option><option>Otro</option></select></div><div><label>Barbero</label><select id="vbarber"><option>Carluis</option><option>Dayron</option><option>Barbero 3</option></select></div></div>
 <div class="form-actions"><button type="submit">Guardar visita + 1 sello</button><button type="button" class="secondary" onclick="show('dashboard')">Cancelar</button></div></form>
 <div class="notice">Cada visita registrada suma 1 sello. Al completar 10 visitas, el cliente alcanza su recompensa.</div></section>
 
-<section id="clients" class="hidden"><h2>Base de clientes</h2><input id="search" placeholder="Buscar por nombre o WhatsApp" oninput="renderClients()"><div id="clientList"></div></section>
-<section id="follow" class="hidden"><h2>Seguimiento de clientes</h2><div class="notice">Se recomienda contactar alrededor de los 15 días. Los mensajes solo deben enviarse a clientes que dieron permiso.</div><div id="followList"></div></section>
+<section id="clients" class="hidden"><div class="backbar"><button type="button" class="secondary" onclick="show('dashboard')">← Volver al panel</button></div><h2>Base de clientes</h2><input id="search" placeholder="Buscar por nombre o WhatsApp" oninput="renderClients()"><div id="clientList"></div></section>
+<section id="follow" class="hidden"><div class="backbar"><button type="button" class="secondary" onclick="show('dashboard')">← Volver al panel</button></div><h2>Seguimiento de clientes</h2><div class="notice">Se recomienda contactar alrededor de los 15 días. Los mensajes solo deben enviarse a clientes que dieron permiso.</div><div id="followList"></div></section>
 <section id="detail" class="hidden"><div id="detailContent"></div></section>
 </div>
 </main>
@@ -99,7 +100,7 @@ function days(date){return date?Math.floor((new Date(today())-new Date(date+'T00
 function visitCount(id){return visits.filter(v=>v.cliente_id===id).length}
 function stampCount(id){return visitCount(id)%10}
 function state(c){let d=days(c.last);return d>=20?'Inactivo':d>=15?'Por contactar':'Activo'}
-function show(id){['dashboard','newClient','newVisit','clients','follow','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='newVisit')fillClientSelect();if(id==='clients')renderClients();if(id==='follow')renderFollow();window.scrollTo(0,0)}
+function show(id){if(id!=='detail' && id!=='dashboard')previousView=id;['dashboard','newClient','newVisit','clients','follow','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='newVisit')fillClientSelect();if(id==='clients')renderClients();if(id==='follow')renderFollow();window.scrollTo({top:0,behavior:'instant'})}
 function goBack(){show(previousView||'clients')}
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 async function loadData(){
