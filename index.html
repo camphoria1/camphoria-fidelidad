@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171717"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Camphoria Fidelidad</title><link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#101010;--panel:#1b1b1b;--panel2:#242424;--gold:#c9a84c;--muted:#aaa;--line:#333;--white:#f7f4ec;--green:#78bd91;--red:#e28b7d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 16px 12px;background:#171717;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
+header img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff}
+.brand{font-weight:800;letter-spacing:1.5px}.brand span{display:block;color:var(--gold);font-size:12px;letter-spacing:2px}
+main{max-width:900px;margin:auto;padding:18px 14px 100px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:700}
+h1{font-size:25px;margin:4px 0 16px}h2{font-size:18px;margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}
+.stat small{color:var(--muted)}.num{font-size:27px;font-weight:800;margin-top:4px}.gold{color:var(--gold)}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 22px}
+button,.btn{border:0;border-radius:11px;padding:13px 14px;background:var(--gold);color:#171717;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line)}
+button.danger{background:#492b28;color:#ffd9d2}
+.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 16px}.tab{white-space:nowrap;background:var(--panel2);color:var(--muted);padding:10px 13px;border-radius:20px}.tab.active{background:var(--gold);color:#171717}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111;color:var(--white);margin:5px 0 12px;font:inherit}
+label{font-size:12px;color:var(--muted)}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.client{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.client:last-child{border:0}.client strong{display:block}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{font-size:11px;border-radius:20px;padding:5px 8px;background:#30352f;color:#a9d5b3}.pill.warn{background:#403820;color:#f3d58a}.pill.bad{background:#462b28;color:#f2aaa0}
+.hidden{display:none!important}.empty{color:var(--muted);text-align:center;padding:28px 10px}
+form{margin-top:8px}.form-actions{display:flex;gap:8px}.form-actions button{flex:1}
+.notice{background:#29251b;border:1px solid #51452b;color:#e9d59b;border-radius:12px;padding:12px;font-size:12px;line-height:1.5;margin:14px 0}
+footer{position:fixed;bottom:0;left:0;right:0;background:#171717;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;color:var(--muted);font-size:11px}
+a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--gold);border-radius:50%;margin:4px;color:var(--gold)}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.actions{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><img src="logo.webp" alt="Logo Camphoria"><div class="brand">CAMPHORIA<span>FIDELIDAD · BARBERÍA</span></div></header>
+<main>
+<div class="eyebrow">PANEL DE CONTROL</div><h1 id="greeting">Tu barbería, tus clientes.</h1>
+<section id="dashboard">
+<div class="stats">
+<div class="stat"><small>Clientes registrados</small><div class="num" id="total">0</div></div>
+<div class="stat"><small>Por contactar</small><div class="num gold" id="due">0</div></div>
+<div class="stat"><small>Inactivos</small><div class="num" id="inactive">0</div></div>
+<div class="stat"><small>Visitas registradas</small><div class="num" id="visits">0</div></div>
+</div>
+<div class="actions">
+<button onclick="show('newClient')">＋ Nuevo cliente</button>
+<button onclick="show('newVisit')">✂ Registrar corte</button>
+<button class="secondary" onclick="show('clients')">Ver clientes</button>
+<button class="secondary" onclick="show('follow')">Recordatorios</button>
+</div>
+<div class="notice">Los datos se guardan en este navegador y dispositivo. Esta primera versión no sincroniza con otros teléfonos ni envía mensajes automáticamente.</div>
+<div class="card"><h2>Clientes para seguimiento</h2><div id="followPreview"></div></div>
+</section>
+
+<section id="newClient" class="hidden">
+<h2>Registrar cliente</h2><form id="clientForm">
+<label>Nombre completo</label><input id="cname" required placeholder="Nombre del cliente">
+<label>WhatsApp con código de país</label><input id="cphone" required type="tel" placeholder="519XXXXXXXX">
+<div class="row"><div><label>Fecha de alta</label><input id="cdate" type="date" required></div><div><label>Barbero</label><select id="cbarber"><option>Carluis</option><option>Dayron</option><option>Barbero 3</option></select></div></div>
+<label>Servicio habitual</label><select id="cservice"><option>Corte clásico</option><option>Degradado</option><option>Combo</option><option>Barba</option><option>Otro</option></select>
+<label>¿Acepta recibir recordatorios por WhatsApp?</label><select id="consent"><option value="no">No / No preguntado</option><option value="yes">Sí, dio su consentimiento</option></select>
+<div class="form-actions"><button type="submit">Guardar cliente</button><button type="button" class="secondary" onclick="show('dashboard')">Cancelar</button></div></form>
+</section>
+
+<section id="newVisit" class="hidden"><h2>Registrar corte o visita</h2><form id="visitForm">
+<label>Cliente</label><select id="vclient" required></select>
+<div class="row"><div><label>Fecha</label><input id="vdate" type="date" required></div><div><label>Importe (S/)</label><input id="vamount" type="number" min="0" step=".5" placeholder="25"></div></div>
+<div class="row"><div><label>Servicio</label><select id="vservice"><option>Degradado</option><option>Corte clásico</option><option>Combo</option><option>Barba</option><option>Otro</option></select></div><div><label>Barbero</label><select id="vbarber"><option>Carluis</option><option>Dayron</option><option>Barbero 3</option></select></div></div>
+<div class="form-actions"><button type="submit">Guardar visita + 1 sello</button><button type="button" class="secondary" onclick="show('dashboard')">Cancelar</button></div></form>
+<div class="notice">Cada visita suma un sello. La recompensa se configura al llegar a 5 sellos; puedes ajustar esa regla después.</div></section>
+
+<section id="clients" class="hidden"><h2>Base de clientes</h2><input id="search" placeholder="Buscar por nombre o WhatsApp" oninput="renderClients()"><div id="clientList"></div></section>
+<section id="follow" class="hidden"><h2>Seguimiento de clientes</h2><div class="notice">Se recomienda contactar alrededor de los 15 días. Los mensajes solo deben enviarse a clientes que dieron permiso.</div><div id="followList"></div></section>
+<section id="detail" class="hidden"><div id="detailContent"></div></section>
+</main>
+<footer>Camphoria Fidelidad · Datos guardados localmente en este dispositivo</footer>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+let clients=JSON.parse(localStorage.getItem('cf_clients')||'[]'), visits=JSON.parse(localStorage.getItem('cf_visits')||'[]');
+function save(){localStorage.setItem('cf_clients',JSON.stringify(clients));localStorage.setItem('cf_visits',JSON.stringify(visits));render()}
+function days(date){return date?Math.floor((new Date(today())-new Date(date+'T00:00:00'))/86400000):9999}
+function state(c){let d=days(c.last);return d>=20?'Inactivo':d>=15?'Por contactar':'Activo'}
+function show(id){['dashboard','newClient','newVisit','clients','follow','detail'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='newVisit')fillClientSelect();if(id==='clients')renderClients();if(id==='follow')renderFollow();window.scrollTo(0,0)}
+function render(){ $('total').textContent=clients.length;$('due').textContent=clients.filter(c=>state(c)==='Por contactar').length;$('inactive').textContent=clients.filter(c=>state(c)==='Inactivo').length;$('visits').textContent=visits.length;
+let f=clients.filter(c=>state(c)!=='Activo').slice(0,5);$('followPreview').innerHTML=f.length?f.map(c=>clientRow(c)).join(''):'<div class="empty">Todavía no hay clientes pendientes.</div>'; }
+function clientRow(c){let s=state(c),d=days(c.last);return `<div class="client"><div><strong>${esc(c.name)}</strong><div class="sub">${c.last?'Última visita: '+c.last:'Sin visita registrada'} · ${d<9000?d+' días':'—'}</div></div><span class="pill ${s==='Inactivo'?'bad':s==='Por contactar'?'warn':''}">${s}</span><button class="secondary" onclick="detail('${c.id}')">Ver</button></div>`}
+function renderClients(){let q=$('search').value.toLowerCase();let a=clients.filter(c=>(c.name+c.phone).toLowerCase().includes(q));$('clientList').innerHTML=a.length?a.map(clientRow).join(''):'<div class="empty">No se encontraron clientes.</div>'}
+function renderFollow(){let a=clients.filter(c=>state(c)!=='Activo').sort((x,y)=>days(y.last)-days(x.last));$('followList').innerHTML=a.length?a.map(c=>clientRow(c)+(c.consent?`<div class="sub"><a href="https://wa.me/${c.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+c.name+' 👋 Te saludamos de Camphoria. ¿Te gustaría reservar tu próximo corte?')}" target="_blank">Abrir WhatsApp</a></div>`:'<div class="sub">Sin consentimiento: no enviar mensajes promocionales.</div>')).join(''):'<div class="empty">No hay clientes pendientes.</div>'}
+function detail(id){let c=clients.find(x=>x.id===id);$('detailContent').innerHTML=`<button class="secondary" onclick="show('clients')">← Volver</button><h2>${esc(c.name)}</h2><p class="sub">${esc(c.phone)} · ${esc(c.barber)}</p><div class="card"><b>Sellos: ${c.stamps}/5</b><div>${Array.from({length:5},(_,i)=>`<span class="stamp">${i<c.stamps?'✓':'☆'}</span>`).join('')}</div><p>Última visita: ${c.last||'Sin registrar'}</p><p>WhatsApp autorizado: ${c.consent?'Sí':'No'}</p><button onclick="addStamp('${c.id}')">＋ Añadir sello manual</button> <button class="danger" onclick="delClient('${c.id}')">Eliminar cliente</button></div>`;show('detail')}
+function addStamp(id){let c=clients.find(x=>x.id===id);c.stamps=Math.min(5,c.stamps+1);save();detail(id)}
+function delClient(id){if(confirm('¿Eliminar este cliente?')){clients=clients.filter(c=>c.id!==id);save();show('clients')}}
+function fillClientSelect(){$('vclient').innerHTML=clients.map(c=>`<option value="${c.id}">${esc(c.name)} — ${esc(c.phone)}</option>`).join('')}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+$('cdate').value=today();$('vdate').value=today();
+$('clientForm').onsubmit=e=>{e.preventDefault();let c={id:crypto.randomUUID(),name:$('cname').value.trim(),phone:$('cphone').value.trim(),created:$('cdate').value,barber:$('cbarber').value,service:$('cservice').value,consent:$('consent').value==='yes',last:'',stamps:0};clients.push(c);save();e.target.reset();$('cdate').value=today();show('dashboard')};
+$('visitForm').onsubmit=e=>{e.preventDefault();let c=clients.find(x=>x.id===$('vclient').value);if(!c)return alert('Primero registra un cliente.');let v={id:crypto.randomUUID(),client:c.id,date:$('vdate').value,amount:Number($('vamount').value||0),service:$('vservice').value,barber:$('vbarber').value};visits.push(v);c.last=v.date;c.stamps=(c.stamps||0)+1;if(c.stamps>5)c.stamps=1;save();e.target.reset();$('vdate').value=today();show('dashboard')};
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
