@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#171717"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Camphoria"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Camphoria Fidelidad</title><link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#101010;--panel:#1b1b1b;--panel2:#242424;--gold:#c9a84c;--muted:#aaa;--line:#333;--white:#f7f4ec;--green:#78bd91;--red:#e28b7d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
 header{padding:18px 16px 12px;background:#171717;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:3}
-header img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff}
+header img{width:76px;height:76px;object-fit:contain;border-radius:0;background:transparent;flex:0 0 76px}
 .brand{font-weight:800;letter-spacing:1.5px}.brand span{display:block;color:var(--gold);font-size:12px;letter-spacing:2px}
 main{max-width:900px;margin:auto;padding:18px 14px 100px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:700}
 h1{font-size:25px;margin:4px 0 16px}h2{font-size:18px;margin:0 0 12px}
@@ -33,7 +34,7 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 @media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.actions{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body>
-<header><img src="logo.webp" alt="Logo Camphoria"><div class="brand">CAMPHORIA<span>FIDELIDAD · BARBERÍA</span></div></header>
+<header><img src="logo.png" alt="Logo Camphoria"><div class="brand">CAMPHORIA<span>FIDELIDAD · BARBERÍA</span></div></header>
 <main>
 <section id="auth" class="card">
 <div class="eyebrow">ACCESO SEGURO</div><h1>Camphoria Fidelidad</h1>
@@ -87,6 +88,16 @@ a{color:var(--gold)}.stamp{display:inline-grid;place-items:center;width:34px;hei
 <section id="detail" class="hidden"><div id="detailContent"></div></section>
 </div>
 </main>
+
+<section id="installHelp" class="card" style="max-width:900px;margin:0 auto 90px;padding:16px">
+<h2>Instala Camphoria en tu pantalla de inicio</h2>
+<p class="sub">Ten la tarjeta de fidelidad siempre a mano. La instalación es gratuita.</p>
+<button id="installBtn" type="button" class="hidden" style="width:100%;margin:8px 0">＋ Instalar Camphoria</button>
+<div id="iosInstall" class="notice">
+<b>En iPhone:</b><br>1. Abre esta página en Safari.<br>2. Pulsa el botón Compartir <b>□↑</b>.<br>3. Elige <b>Añadir a pantalla de inicio</b>.<br>4. Pulsa <b>Añadir</b>.
+</div>
+<p id="installStatus" class="sub" aria-live="polite">En Android, si tu navegador lo permite, aparecerá aquí el botón para instalar.</p>
+</section>
 <footer>Camphoria Fidelidad · Sincronización segura con Supabase</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -128,5 +139,14 @@ $('clientForm').onsubmit=async e=>{e.preventDefault();let payload={nombre:$('cna
 $('visitForm').onsubmit=async e=>{e.preventDefault();let c=clients.find(x=>x.id===$('vclient').value);if(!c)return alert('Primero registra un cliente.');let payload={cliente_id:c.id,fecha:$('vdate').value,importe:Number($('vamount').value||0),servicio:$('vservice').value,barbero:$('vbarber').value,owner_id:currentUser.id};const {error}=await db.from('visitas').insert(payload);if(error){alert('No se pudo guardar la visita: '+error.message);return}await loadData();e.target.reset();$('vdate').value=today();show('dashboard')};
 refreshAuth();
 db.auth.onAuthStateChange((_event,session)=>{if(!session){currentUser=null;$('auth').classList.remove('hidden');$('appShell').classList.add('hidden')}});
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+let installPrompt=null;
+const installBtn=$('installBtn'), iosInstall=$('iosInstall'), installStatus=$('installStatus');
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+if(isStandalone){iosInstall.classList.add('hidden');installStatus.textContent='Camphoria ya está instalada en este dispositivo.';}
+else if(isIOS){installBtn.classList.add('hidden');installStatus.textContent='Después de añadirla a inicio, abre Camphoria desde su nuevo icono.';}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.classList.remove('hidden');iosInstall.classList.add('hidden');installStatus.textContent='Tu dispositivo permite instalar Camphoria directamente.';});
+installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();const choice=await installPrompt.userChoice;installStatus.textContent=choice.outcome==='accepted'?'Camphoria se está instalando.':'Puedes instalarla más tarde desde el menú del navegador.';installPrompt=null;installBtn.classList.add('hidden');});
+window.addEventListener('appinstalled',()=>{installStatus.textContent='Camphoria quedó instalada en tu pantalla de inicio.';installBtn.classList.add('hidden');});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{installStatus.textContent='No se pudo activar el modo instalable. Comprueba que todos los archivos PWA estén publicados.';});
 </script></body></html>
